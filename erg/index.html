@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14">
+<meta name="robots" content="noindex">
+<title>טריינר ERG</title>
+<style>
+:root{--bg:#f4f6f8;--surface:#fff;--fg:#101828;--muted:#5c6675;--line:#e3e7ec;--soft:#f1f4f7;--accent:#0e7490;--accent-ink:#fff;--good:#16a34a;--warn:#ea580c;--bad:#dc2626;
+  --z1:#94a3b8;--z2:#38bdf8;--z3:#22c55e;--z4:#f59e0b;--z5:#ef4444;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0f14;--surface:#121820;--fg:#eef2f6;--muted:#94a0af;--line:#232c38;--soft:#19212b;--accent:#22d3ee;--accent-ink:#06222a;--good:#4ade80;--warn:#fb923c;--bad:#f87171;color-scheme:dark}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  padding:calc(12px + env(safe-area-inset-top,0px)) 14px calc(28px + env(safe-area-inset-bottom,0px))}
+main{max-width:640px;margin:0 auto;display:grid;gap:12px}
+[hidden]{display:none!important}
+h1{font-size:20px;margin:0;font-weight:700}
+h2{font-size:16px;margin:0 0 8px;font-weight:700}
+p{margin:0}
+.muted{color:var(--muted);font-size:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:11px 14px;min-height:46px;font-weight:600}
+button:active{transform:scale(.98)}
+button.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button.big{font-size:19px;min-height:58px}
+button.ghost{background:transparent}
+button:disabled{opacity:.45}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>.grow{flex:1}
+.top{display:flex;align-items:center;gap:10px}
+.top h1{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dev{display:flex;align-items:center;gap:10px}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--bad);flex:none}
+.dot.on{background:var(--good)}
+.dot.busy{background:var(--warn);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.35}}
+.dev b{display:block}.dev small{color:var(--muted);font-size:13px;display:block}
+.dev>div{flex:1;min-width:0}
+#msg{font-size:14px;color:var(--warn);margin-top:8px;white-space:pre-wrap}
+#msg:empty{display:none}
+details{margin-top:10px;font-size:13px}
+summary{cursor:pointer;color:var(--muted)}
+#log{direction:ltr;text-align:left;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--soft);border-radius:8px;padding:8px;max-height:220px;overflow:auto;white-space:pre-wrap;word-break:break-word;margin-top:6px}
+select{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:inherit}
+.pick{display:flex;flex-direction:column;align-items:flex-start;text-align:start;width:100%;gap:2px;margin-bottom:8px;font-weight:400}
+.pick b{font-weight:700}.pick span{color:var(--muted);font-size:14px}
+.pick.today{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+textarea{width:100%;min-height:76px;font:13px ui-monospace,Menlo,monospace;direction:ltr;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:inherit;padding:8px}
+.nums{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.n{padding:10px 6px;text-align:center}
+.n+.n{border-inline-start:1px solid var(--line)}
+.n .k{color:var(--muted);font-size:13px}
+.n .v{font-size:56px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums;direction:ltr}
+.n .s{color:var(--muted);font-size:13px;min-height:18px;direction:rtl}
+.n.tgt .v{color:var(--accent)}
+.sub{display:grid;grid-template-columns:1fr 1fr 1fr;border-top:1px solid var(--line);margin-top:8px;padding-top:8px;text-align:center}
+.sub b{display:block;font-size:24px;font-variant-numeric:tabular-nums;direction:ltr}
+.sub span{color:var(--muted);font-size:12px}
+#stepName{font-weight:700;font-size:17px}
+#next{color:var(--muted);font-size:14px}
+#bars{position:relative;height:110px;display:flex;align-items:flex-end;gap:2px;margin-top:10px;direction:ltr}
+#bars .b{border-radius:4px 4px 2px 2px;position:relative;overflow:hidden;min-width:2px;background:var(--z1)}
+#bars .b.z2{background:var(--z2)}#bars .b.z3{background:var(--z3)}#bars .b.z4{background:var(--z4)}#bars .b.z5{background:var(--z5)}
+#bars .b i{position:absolute;left:0;top:0;bottom:0;background:rgba(0,0,0,.38)}
+#head{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--fg)}
+.times{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-top:6px;direction:ltr;font-variant-numeric:tabular-nums}
+.ctl{direction:ltr;display:grid;grid-template-columns:1fr 2fr 1fr;gap:8px}
+.adj{direction:ltr;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+#off{text-align:center;font-size:13px;color:var(--muted);min-height:18px;margin-top:6px}
+#tips{font-size:14px;color:var(--muted);white-space:pre-wrap}
+ol.help{margin:6px 0 0;padding-inline-start:20px;font-size:14px;color:var(--muted)}
+ol.help li{margin-bottom:4px}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><button id="back" class="ghost" hidden aria-label="חזרה לרשימה">→</button><h1 id="ttl">טריינר ERG</h1></div>
+
+  <section class="card">
+    <div class="dev"><span class="dot" id="dot"></span><div><b id="devA">הטריינר לא מחובר</b><small id="devB">Tacx NEO ב־Bluetooth</small></div>
+      <button id="connect" class="pri">חיבור</button></div>
+    <div id="msg" role="status"></div>
+    <details id="adv"><summary>אבחון והגדרות חיבור</summary>
+      <div class="row" style="margin-top:8px"><label for="proto">פרוטוקול</label>
+        <select id="proto"><option value="auto">אוטומטי</option><option value="fec">Tacx FE-C</option><option value="ftms">FTMS</option></select>
+        <button id="connectAll" class="grow">הצג את כל המכשירים</button></div>
+      <div class="row" style="margin-top:8px"><button id="test" class="grow">בדיקה: 120W ל־10 שניות</button><button id="copyLog">העתק יומן</button></div>
+      <div id="log" aria-label="יומן חיבור"></div>
+    </details>
+  </section>
+
+  <section id="noBt" class="card" hidden>
+    <h2>הדפדפן הזה לא תומך ב־Bluetooth</h2>
+    <ol class="help"><li>באייפון או באייפד: התקן את <b>Bluefy</b> מה־App Store ופתח בו את הכתובת של הדף הזה.</li>
+      <li>במחשב או באנדרואיד: פתח את הדף ב־Chrome או ב־Edge.</li>
+      <li>Safari ו־Firefox לא תומכים, וזה לא תלוי בדף.</li></ol>
+  </section>
+
+  <!-- ride list -->
+  <section id="listBox">
+    <div class="card">
+      <h2>האימונים שלך</h2>
+      <div id="list"></div>
+      <button class="pick" id="free"><b>רכיבה חופשית</b><span>יעד וואט ידני, בלי תוכנית</span></button>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <h2>טעינת אימונים מהאפליקציה</h2>
+      <p class="muted">באפליקציית מאמן הכושר, במסך הטריינר, לחץ "העתק אימונים לטריינר" והדבק כאן.</p>
+      <textarea id="paste" placeholder="הדבק כאן" aria-label="קישור האימונים שהועתק"></textarea>
+      <div class="row" style="margin-top:8px"><button id="load" class="pri grow">טען אימונים</button></div>
+      <p id="loadMsg" class="muted" style="margin-top:6px"></p>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <h2>לפני שמתחברים</h2>
+      <ol class="help">
+        <li>הטריינר מחובר לחשמל וסובבת את הפדלים כמה סיבובים כדי להעיר אותו.</li>
+        <li>סגור אפליקציות אחרות שמחוברות אליו ב־Bluetooth (Tacx Training, Zwift, Garmin Connect). שעון או Edge ב־ANT+ לא מפריעים.</li>
+        <li>לחץ "חיבור" ובחר את Tacx Neo ברשימה.</li>
+        <li>כדי שהמסך לא יינעל: הגדרות ← תצוגה ובהירות ← נעילה אוטומטית ← אף פעם.</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ride -->
+  <section id="rideBox" hidden>
+    <div class="card">
+      <div class="nums">
+        <div class="n tgt"><div class="k">יעד</div><div class="v" id="tgt">–</div><div class="s" id="tgtS">W</div></div>
+        <div class="n"><div class="k">בפועל</div><div class="v" id="pow">–</div><div class="s">W</div></div>
+      </div>
+      <div class="sub"><div><b id="cad">–</b><span>סל״ד</span></div><div><b id="stepLeft">0:00</b><span>נשאר בשלב</span></div><div><b id="avg">–</b><span>ממוצע W</span></div></div>
+    </div>
+    <div class="card">
+      <div id="stepName"></div><div id="next"></div>
+      <div id="bars"><div id="head"></div></div>
+      <div class="times"><span id="el">0:00</span><span id="rem">-0:00</span></div>
+    </div>
+    <div class="card">
+      <div class="ctl"><button id="prev" aria-label="השלב הקודם">⏮</button><button id="play" class="pri big">▶ התחלה</button><button id="nextB" aria-label="השלב הבא">⏭</button></div>
+      <div class="adj"><button data-d="-25">−25</button><button data-d="-5">−5</button><button data-d="5">+5</button><button data-d="25">+25</button></div>
+      <div id="off"></div>
+    </div>
+    <div class="card" id="tipsBox"><div id="tips"></div></div>
+    <button id="end">סיום וחזרה לרשימה</button>
+  </section>
+</main>
+
+<script>
+"use strict";
+// Standalone ERG controller for a Tacx NEO (and other smart trainers) over Web Bluetooth.
+// Trainer protocols: Tacx FE-C over BLE (native on every NEO) and FTMS (0x1826). Works top-level in Bluefy (iOS) and Chrome/Edge.
+const $=id=>document.getElementById(id);
+const bU=n=>"0000"+n+"-0000-1000-8000-00805f9b34fb";
+const FTMS=bU("1826"),FT_CP=bU("2ad9"),FT_BIKE=bU("2ad2");
+const FEC="6e40fec1-b5a3-f393-e0a9-e50e24dcca9e",FEC_RX="6e40fec2-b5a3-f393-e0a9-e50e24dcca9e",FEC_TX="6e40fec3-b5a3-f393-e0a9-e50e24dcca9e";
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const fmt=s=>{s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s/60)%60,x=String(s%60).padStart(2,"0");return h?`${h}:${String(m).padStart(2,"0")}:${x}`:`${m}:${x}`;};
+const errS=e=>[e&&e.name,e&&e.message].filter(Boolean).join(": ")||String(e);
+const hex=v=>Array.from(new Uint8Array(v.buffer||v,v.byteOffset||0,v.byteLength)).map(b=>b.toString(16).padStart(2,"0")).join(" ");
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
+
+// ---------- log ----------
+const LOG=[];
+function log(...a){const t=new Date().toTimeString().slice(0,8);const line=t+" "+a.join(" ");LOG.push(line);if(LOG.length>300)LOG.shift();const el=$("log");el.textContent=LOG.join("\n");el.scrollTop=el.scrollHeight;}
+function msg(t){$("msg").textContent=t||"";}
+function dev(state,a,b){const d=$("dot");d.className="dot"+(state==="on"?" on":state==="busy"?" busy":"");$("devA").textContent=a;$("devB").textContent=b||"";
+  $("connect").textContent=state==="on"?"ניתוק":"חיבור";$("connect").disabled=state==="busy";}
+
+// ---------- Bluetooth ----------
+const BT={dev:null,mode:null,cp:null,q:Promise.resolve(),lastW:null,lastSent:0,connecting:false,wantOff:false,cpWait:null,noResp:false};
+const getSvc=async(srv,id)=>{try{return await srv.getPrimaryService(id);}catch(e){log("service",id.slice(4,8),"-",e.name||e);return null;}};
+const getChr=async(s,id)=>{try{return await s.getCharacteristic(id);}catch(e){log("char",id.slice(4,8),"-",e.name||e);return null;}};
+async function pick(all){
+  if(!navigator.bluetooth){$("noBt").hidden=false;msg("הדפדפן הזה לא תומך ב־Bluetooth.");return;}
+  msg("");
+  const opts=all?{acceptAllDevices:true,optionalServices:[FTMS,FEC]}
+    :{filters:[{services:[FEC]},{services:[FTMS]},{namePrefix:"Tacx"},{namePrefix:"TACX"},{namePrefix:"NEO"},{namePrefix:"Neo"}],optionalServices:[FTMS,FEC]};
+  try{
+    log("requestDevice",all?"(all)":"(trainers)");
+    const d=await navigator.bluetooth.requestDevice(opts);
+    if(BT.dev&&BT.dev!==d)try{BT.dev.removeEventListener("gattserverdisconnected",onDrop);BT.dev.gatt.disconnect();}catch(e){}
+    BT.dev=d;BT.wantOff=false;d.removeEventListener("gattserverdisconnected",onDrop);d.addEventListener("gattserverdisconnected",onDrop);
+    log("picked",d.name||"(no name)");
+    await connectDev();
+  }catch(e){
+    log("requestDevice failed:",errS(e));
+    if(e&&e.name==="NotFoundError"){msg(all?"":"לא נבחר מכשיר. אם הטריינר לא מופיע ברשימה: סובב את הפדלים, סגור אפליקציות אחרות שמחוברות אליו, או נסה \"הצג את כל המכשירים\" באבחון.");return;}
+    if(e&&e.name==="SecurityError"){msg("הדפדפן חסם את הגישה ל־Bluetooth. פתח את הדף ישירות בכתובת שלו (לא בתוך אפליקציה אחרת).");return;}
+    msg("החיבור נכשל: "+errS(e));
+  }
+}
+async function connectDev(){
+  if(BT.connecting)return false;BT.connecting=true;BT.cp=null;BT.mode=null;let stage="connect";
+  const want=$("proto").value;
+  try{
+    for(let a=1;;a++){
+      try{
+        stage="connect";dev("busy","מתחבר…",(BT.dev.name||"")+(a>1?" · ניסיון "+a:""));
+        const srv=await BT.dev.gatt.connect();log("gatt connected");await wait(700);
+        let ok=false;
+        if(want!=="ftms"){stage="fec";ok=await setupFec(srv);}
+        if(!ok&&want!=="fec"){stage="ftms";ok=await setupFtms(srv);}
+        if(!ok&&want==="auto")throw new Error("לא נמצא שירות טריינר (FE-C או FTMS)");
+        if(!ok)throw new Error("הפרוטוקול שנבחר לא זמין בטריינר הזה");
+        break;
+      }catch(e){log("attempt",a,stage,"failed:",errS(e));if(a>=3)throw new Error(stage+": "+errS(e));try{BT.dev.gatt.disconnect();}catch(_){}await wait(1500);}
+    }
+    BT.lastW=null;BT.lastSent=0;
+    dev("on",BT.dev.name||"טריינר",BT.mode==="fec"?"מחובר · ERG ב־Tacx FE-C":"מחובר · ERG ב־FTMS");msg("");log("ready, mode",BT.mode);
+    store.set("neoerg.proto",want);
+    apply(true);
+    return true;
+  }catch(e){dev("off","הטריינר לא מחובר","Tacx NEO ב־Bluetooth");msg("החיבור נכשל: "+errS(e)+"\nפתח \"אבחון\" למטה, לחץ \"העתק יומן\" ושלח אותו למאמן.");$("adv").open=true;return false;}
+  finally{BT.connecting=false;}
+}
+async function setupFec(srv){
+  const s=await getSvc(srv,FEC);if(!s)return false;
+  const tx=await getChr(s,FEC_TX),rx=await getChr(s,FEC_RX);if(!tx){log("FE-C: no write characteristic");return false;}
+  if(rx){try{await rx.startNotifications();rx.addEventListener("characteristicvaluechanged",onFec);log("FE-C notifications on");}catch(e){log("FE-C notify failed:",errS(e));}}
+  BT.cp=tx;BT.mode="fec";BT.noResp=!!(tx.properties&&tx.properties.writeWithoutResponse&&!tx.properties.write);
+  log("FE-C ready, props:",tx.properties?Object.keys(Object.getPrototypeOf(tx.properties)).filter(k=>tx.properties[k]===true).join(","):"?");
+  return true;
+}
+async function setupFtms(srv){
+  const s=await getSvc(srv,FTMS);if(!s)return false;
+  const cp=await getChr(s,FT_CP),bike=await getChr(s,FT_BIKE);if(!cp){log("FTMS: no control point");return false;}
+  try{await cp.startNotifications();cp.addEventListener("characteristicvaluechanged",onCp);}catch(e){log("FTMS CP indicate failed:",errS(e));}
+  if(bike){try{await bike.startNotifications();bike.addEventListener("characteristicvaluechanged",onBike);}catch(e){log("FTMS bike notify failed:",errS(e));}}
+  BT.cp=cp;BT.mode="ftms";BT.noResp=false;
+  const r=await cpCmd([0x00]);log("FTMS request control →",r==null?"no reply":r);
+  if(r!=null&&r!==1){BT.cp=null;BT.mode=null;return false;}
+  await cpCmd([0x07]);
+  return true;
+}
+// FTMS control point command; resolves with the result code (1 = success) or null on timeout
+function cpCmd(bytes){return new Promise(res=>{let done=false;const fin=v=>{if(done)return;done=true;BT.cpWait=null;res(v);};
+  BT.cpWait={op:bytes[0],fin};write(bytes);setTimeout(()=>fin(null),2500);});}
+function onCp(e){const v=e.target.value;if(v.byteLength<3||v.getUint8(0)!==0x80)return;const op=v.getUint8(1),r=v.getUint8(2);
+  if(r!==1)log("FTMS reply op",op,"result",r);
+  if(BT.cpWait&&BT.cpWait.op===op)BT.cpWait.fin(r);
+  else if(r===5){log("control lost, requesting again");write([0x00]);BT.lastW=null;}}
+function write(bytes){
+  BT.q=BT.q.then(async()=>{const c=BT.cp;if(!c)return;const v=new Uint8Array(bytes);
+    try{
+      if(BT.noResp&&c.writeValueWithoutResponse)await c.writeValueWithoutResponse(v);
+      else if(c.writeValueWithResponse)await c.writeValueWithResponse(v);
+      else await c.writeValue(v);
+    }catch(e){log("write failed:",errS(e),"·",hex(v));
+      if(!BT.noResp&&c.writeValueWithoutResponse&&c.properties&&c.properties.writeWithoutResponse){BT.noResp=true;try{await c.writeValueWithoutResponse(v);}catch(_){}}
+      BT.lastW=null;}
+  });return BT.q;
+}
+const fecMsg=p=>{const m=[0xA4,9,0x4F,5,...p];m.push(m.reduce((a,b)=>a^b,0));return m;};
+function setPower(w,force){
+  if(!BT.cp)return;w=Math.max(0,Math.min(2000,Math.round(w)));
+  const now=Date.now();if(!force&&w===BT.lastW&&now-BT.lastSent<8000)return;   // resend the same target every 8 s as a keep-alive
+  if(w!==BT.lastW)log("target",w+"W");BT.lastW=w;BT.lastSent=now;
+  if(BT.mode==="fec"){const u=w*4;write(fecMsg([0x31,0xFF,0xFF,0xFF,0xFF,0xFF,u&255,(u>>8)&255]));}
+  else write([0x05,w&255,(w>>8)&255]);
+}
+let fecSeen=false;
+function onFec(e){const v=e.target.value;if(!fecSeen){fecSeen=true;log("FE-C data:",hex(v));}
+  if(v.byteLength<12||v.getUint8(0)!==0xA4)return;const p=4,page=v.getUint8(p);
+  if(page===0x19){const c=v.getUint8(p+2),w=v.getUint8(p+5)|((v.getUint8(p+6)&0x0f)<<8);live(w===0xFFF?null:w,c===0xFF?null:c);}}
+function onBike(e){const v=e.target.value,f=v.getUint16(0,true);let o=2,c=null,w=null;
+  if(!(f&1))o+=2;if(f&2)o+=2;if(f&4){c=Math.round(v.getUint16(o,true)/2);o+=2;}
+  if(f&8)o+=2;if(f&16)o+=3;if(f&32)o+=2;if(f&64&&o+2<=v.byteLength)w=v.getInt16(o,true);live(w,c);}
+async function onDrop(){
+  log("disconnected");BT.cp=null;if(BT.wantOff){dev("off","הטריינר לא מחובר","Tacx NEO ב־Bluetooth");return;}
+  if(BT.connecting)return;
+  for(let i=1;i<=8;i++){dev("busy","מתחבר מחדש…","ניסיון "+i+" מתוך 8");if(await connectDev())return;if(BT.wantOff)return;await wait(2500);}
+  dev("off","החיבור נותק","לחץ על חיבור");msg("החיבור לטריינר נותק. האימון ממשיך לרוץ; לחץ \"חיבור\" כדי לחזור לשליטה.");
+}
+function disconnect(){BT.wantOff=true;try{BT.dev&&BT.dev.gatt.disconnect();}catch(e){}BT.cp=null;dev("off","הטריינר לא מחובר","Tacx NEO ב־Bluetooth");}
+
+// ---------- workouts ----------
+let RIDES=store.get("neoerg.rides",[]),FTP=store.get("neoerg.ftp",233);
+const R={w:null,steps:[],total:0,el:0,off:0,run:false,tick:null,free:false,sumW:0,nW:0,wake:null,ac:null};
+function decode(text){
+  text=String(text||"").trim();const i=text.indexOf("w=");if(i>=0)text=text.slice(i+2);text=text.split(/[&\s]/)[0];
+  const b=text.replace(/-/g,"+").replace(/_/g,"/");const bin=atob(b+"===".slice((b.length+3)%4));
+  const j=JSON.parse(new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0))));
+  if(!j||!Array.isArray(j.r))throw new Error("format");
+  const rides=j.r.map(r=>({id:String(r.id||r.d+r.t),d:String(r.d||""),t:String(r.t||"אימון"),n:String(r.n||""),
+    s:(r.s||[]).map(x=>({sec:+x[0],w:x[1]>0?+x[1]:null,lo:x[2]>0?+x[2]:null,hi:x[3]>0?+x[3]:null,d:String(x[4]||"")})).filter(x=>x.sec>0)})).filter(r=>r.s.length);
+  return {ftp:+j.f>0?+j.f:null,rides};
+}
+function importText(text,quiet){
+  try{const o=decode(text);if(!o.rides.length)throw new Error("empty");
+    RIDES=o.rides;if(o.ftp)FTP=o.ftp;store.set("neoerg.rides",RIDES);store.set("neoerg.ftp",FTP);
+    $("loadMsg").textContent="נטענו "+RIDES.length+" אימונים.";$("paste").value="";renderList();return true;
+  }catch(e){if(!quiet)$("loadMsg").textContent="לא הצלחתי לקרוא את מה שהודבק. העתק שוב מהאפליקציה והדבק את הכול.";return false;}
+}
+const dm=d=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(d);return m?(+m[3])+"."+(+m[2]):d;};
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
+function renderList(){
+  const box=$("list");box.textContent="";const td=today(),dn=["א׳","ב׳","ג׳","ד׳","ה׳","ו׳","ש׳"];
+  if(!RIDES.length){const p=document.createElement("p");p.className="muted";p.style.marginBottom="10px";p.textContent="עוד לא נטענו אימונים. אפשר לטעון למטה, או להתחיל רכיבה חופשית.";box.append(p);return;}
+  RIDES.slice().sort((a,b)=>a.d.localeCompare(b.d)).forEach(r=>{const b=document.createElement("button");b.className="pick"+(r.d===td?" today":"");
+    const t=document.createElement("b"),s=document.createElement("span");const day=/^\d{4}-/.test(r.d)?dn[new Date(r.d+"T12:00").getDay()]+" ":"";
+    t.textContent=day+dm(r.d)+" · "+r.t;s.textContent=fmt(r.s.reduce((a,x)=>a+x.sec,0))+(r.d===td?" · היום":"");b.append(t,s);b.onclick=()=>openRide(r);box.append(b);});
+}
+function openRide(r,free){
+  stop();R.w=r;R.free=!!free;R.steps=r.s;R.total=r.s.reduce((a,x)=>a+x.sec,0);R.el=0;R.off=0;R.sumW=0;R.nW=0;
+  $("ttl").textContent=free?"רכיבה חופשית":dm(r.d)+" · "+r.t;$("tips").textContent=r.n||"";$("tipsBox").hidden=!r.n;
+  const bars=$("bars");bars.querySelectorAll(".b").forEach(n=>n.remove());
+  const max=Math.max(...R.steps.map(x=>x.w||FTP*.5)),z=f=>f<.56?1:f<.76?2:f<.88?3:f<1.06?4:5;
+  R.steps.forEach(x=>{const b=document.createElement("div"),w=x.w||FTP*.5;b.className="b z"+z(w/FTP);b.style.flex=x.sec;b.style.height=Math.max(10,w/max*100)+"%";b.append(document.createElement("i"));bars.insertBefore(b,$("head"));});
+  $("listBox").hidden=true;$("rideBox").hidden=false;$("back").hidden=false;$("play").textContent="▶ התחלה";$("avg").textContent="–";render();window.scrollTo(0,0);
+}
+function closeRide(){stop();R.w=null;$("listBox").hidden=false;$("rideBox").hidden=true;$("back").hidden=true;$("ttl").textContent="טריינר ERG";renderList();}
+function at(t){let a=0;for(let i=0;i<R.steps.length;i++){if(t<a+R.steps[i].sec)return{i,s:R.steps[i],into:t-a,start:a};a+=R.steps[i].sec;}return null;}
+function target(){const x=at(Math.min(R.el,R.total-.01));if(!x||!x.s.w)return null;return Math.max(0,x.s.w+R.off);}
+const easyW=()=>Math.round(FTP*.4);
+// while riding: the step target (steps without a power target get an easy 50% FTP); paused or idle: easy spin
+function apply(force){if(!R.w)return;if(!R.run){setPower(easyW(),force);return;}const w=target();setPower(w==null?Math.round(FTP*.5):w,force);}
+function render(){
+  if(!R.w)return;const x=at(Math.min(R.el,R.total-.01)),w=target();
+  $("tgt").textContent=w==null?"–":w;
+  $("tgtS").textContent=x&&x.s.lo&&x.s.hi&&x.s.lo!==x.s.hi?`W · טווח ${x.s.lo+R.off}–${x.s.hi+R.off}`:"W";
+  $("stepLeft").textContent=R.free?fmt(R.el):x?fmt(x.s.sec-x.into+.999):"0:00";
+  $("stepName").textContent=R.free?"רכיבה חופשית":x?(x.s.d||"שלב "+(x.i+1))+" · "+(x.i+1)+"/"+R.steps.length:"";
+  const n=x&&R.steps[x.i+1];
+  $("next").textContent=R.free?"שנה את היעד עם הכפתורים למטה":R.el>=R.total?"סיימת! כל הכבוד":n?`הבא: ${fmt(n.sec)} ב־${n.w?(n.w+R.off)+"W":"קל"}`:"הבא: סיום";
+  $("el").textContent=fmt(R.el);$("rem").textContent=R.free?"":"-"+fmt(R.total-R.el);
+  $("head").style.left=(R.el/R.total*100)+"%";
+  let a=0;$("bars").querySelectorAll(".b").forEach((b,i)=>{const p=Math.min(1,Math.max(0,(R.el-a)/R.steps[i].sec));a+=R.steps[i].sec;b.firstChild.style.width=(p*100)+"%";});
+  $("off").textContent=R.off&&!R.free?`תיקון ידני: ${R.off>0?"+":""}${R.off}W על כל היעדים`:"";
+}
+function live(w,c){if(w!=null){$("pow").textContent=w;if(R.run){R.sumW+=w;R.nW++;$("avg").textContent=Math.round(R.sumW/R.nW);}}if(c!=null)$("cad").textContent=c;}
+function beep(n){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;R.ac=R.ac||new C();const c=R.ac;if(c.state==="suspended")c.resume();
+  for(let i=0;i<(n||1);i++){const o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.value=.25;o.connect(g);g.connect(c.destination);o.start(c.currentTime+i*.25);o.stop(c.currentTime+i*.25+.15);}}catch(e){}}
+async function hold(){try{if(navigator.wakeLock&&!R.wake){R.wake=await navigator.wakeLock.request("screen");R.wake.addEventListener("release",()=>{R.wake=null;});}}catch(e){}}
+function play(){
+  if(!R.w)return;if(R.el>=R.total){R.el=0;R.sumW=0;R.nW=0;}
+  R.run=true;$("play").textContent="⏸ השהיה";beep(1);hold();apply(true);
+  let last=Date.now(),ls=at(R.el)?.i,warned=-1;
+  clearInterval(R.tick);
+  R.tick=setInterval(()=>{const now=Date.now();R.el+=(now-last)/1000;last=now;
+    if(R.el>=R.total){R.el=R.total;pause();render();beep(3);return;}
+    const x=at(R.el);if(x.i!==ls){ls=x.i;beep(2);}
+    else if(!R.free&&x.s.sec-x.into<=3&&warned!==x.i&&R.steps[x.i+1]){warned=x.i;beep(1);}
+    apply();render();},500);
+}
+function pause(){clearInterval(R.tick);R.tick=null;R.run=false;$("play").textContent=R.el>0&&R.el<R.total?"▶ המשך":"▶ התחלה";apply(true);
+  try{R.wake&&R.wake.release();}catch(e){}R.wake=null;}
+function stop(){if(R.run)pause();R.el=0;}
+function jump(dir){if(R.free)return;const x=at(Math.min(R.el,R.total-1));if(!x)return;
+  R.el=dir>0?x.start+x.s.sec:(x.into>5||x.i===0?x.start:x.start-R.steps[x.i-1].sec);
+  R.el=Math.max(0,Math.min(R.total-.5,R.el));apply(true);render();}
+function adjust(d){if(R.free){const s=R.steps[0];s.w=Math.max(40,Math.min(600,s.w+d));store.set("neoerg.freeW",s.w);}else R.off+=d;apply(true);render();}
+
+// ---------- wiring ----------
+$("connect").onclick=()=>{if(BT.cp)disconnect();else if(BT.dev&&!BT.wantOff&&navigator.bluetooth){BT.wantOff=false;connectDev().then(ok=>{if(!ok)pick(false);});}else pick(false);};
+$("connectAll").onclick=()=>pick(true);
+$("proto").value=store.get("neoerg.proto","auto");
+$("proto").onchange=()=>{store.set("neoerg.proto",$("proto").value);if(BT.dev&&BT.dev.gatt&&BT.dev.gatt.connected){try{BT.dev.gatt.disconnect();}catch(e){}}};
+$("test").onclick=async()=>{if(!BT.cp){msg("קודם חבר את הטריינר.");return;}msg("בדיקה: ההתנגדות אמורה לעלות ל־120W ל־10 שניות. תדווש.");log("test 120W");setPower(120,true);await wait(10000);if(R.w)apply(true);else setPower(easyW(),true);msg("הבדיקה הסתיימה. אם הרגשת שההתנגדות עלתה והוואט בפועל התקרב ל־120, השליטה עובדת.");};
+$("copyLog").onclick=async()=>{const t="UA: "+navigator.userAgent+"\nBT: "+(!!navigator.bluetooth)+"\n"+LOG.join("\n");
+  try{await navigator.clipboard.writeText(t);$("copyLog").textContent="הועתק";}catch(e){const r=document.createRange();r.selectNodeContents($("log"));const s=getSelection();s.removeAllRanges();s.addRange(r);$("copyLog").textContent="סמן והעתק";}
+  setTimeout(()=>$("copyLog").textContent="העתק יומן",2500);};
+$("load").onclick=()=>importText($("paste").value);
+$("free").onclick=()=>openRide({id:"free",d:"",t:"רכיבה חופשית",n:"",s:[{sec:6*3600,w:store.get("neoerg.freeW",Math.round(FTP*.6)),lo:null,hi:null,d:""}]},true);
+$("back").onclick=$("end").onclick=()=>{const b=$("end");
+  if(R.el>0&&R.el<R.total&&!b.dataset.arm){b.dataset.arm="1";b.textContent="לחץ שוב כדי לסיים";setTimeout(()=>{delete b.dataset.arm;b.textContent="סיום וחזרה לרשימה";},4000);return;}
+  delete b.dataset.arm;b.textContent="סיום וחזרה לרשימה";closeRide();setPower(easyW(),true);};
+$("play").onclick=()=>R.run?pause():play();
+$("prev").onclick=()=>jump(-1);$("nextB").onclick=()=>jump(1);
+document.querySelectorAll(".adj button").forEach(b=>b.onclick=()=>adjust(+b.dataset.d));
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&R.run)hold();});
+window.addEventListener("beforeunload",e=>{if(R.run){e.preventDefault();e.returnValue="";}});
+function fromHash(){const h=location.hash;if(h.includes("w=")){const ok=importText(h,true);try{history.replaceState(null,"",location.pathname+location.search);}catch(e){}if(ok)$("loadMsg").textContent="נטענו "+RIDES.length+" אימונים מהקישור.";}}
+window.addEventListener("hashchange",fromHash);
+log("page loaded · bluetooth:",!!navigator.bluetooth,"· wakeLock:",!!navigator.wakeLock);
+if(!navigator.bluetooth){$("noBt").hidden=false;}
+fromHash();renderList();
+</script>
+</body>
+</html>
