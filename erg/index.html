@@ -55,7 +55,7 @@ textarea{width:100%;min-height:76px;font:13px ui-monospace,Menlo,monospace;direc
 .n .v{font-size:56px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums;direction:ltr}
 .n .s{color:var(--muted);font-size:13px;min-height:18px;direction:rtl}
 .n.tgt .v{color:var(--accent)}
-.sub{display:grid;grid-template-columns:1fr 1fr 1fr;border-top:1px solid var(--line);margin-top:8px;padding-top:8px;text-align:center}
+.sub{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;border-top:1px solid var(--line);margin-top:8px;padding-top:8px;text-align:center}
 .sub b{display:block;font-size:24px;font-variant-numeric:tabular-nums;direction:ltr}
 .sub span{color:var(--muted);font-size:12px}
 #stepName{font-weight:700;font-size:17px}
@@ -81,6 +81,8 @@ ol.help li{margin-bottom:4px}
   <section class="card">
     <div class="dev"><span class="dot" id="dot"></span><div><b id="devA">הטריינר לא מחובר</b><small id="devB">Tacx NEO ב־Bluetooth</small></div>
       <button id="connect" class="pri">חיבור</button></div>
+    <div class="dev" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><span class="dot" id="hrDot"></span><div><b id="hrA">חיישן דופק לא מחובר</b><small id="hrB">רצועת דופק, או שעון Garmin במצב שידור דופק</small></div>
+      <button id="hrConnect">חיבור</button></div>
     <div id="msg" role="status"></div>
     <details id="adv"><summary>אבחון והגדרות חיבור</summary>
       <div class="row" style="margin-top:8px"><label for="proto">פרוטוקול</label>
@@ -130,7 +132,7 @@ ol.help li{margin-bottom:4px}
         <div class="n tgt"><div class="k">יעד</div><div class="v" id="tgt">–</div><div class="s" id="tgtS">W</div></div>
         <div class="n"><div class="k">בפועל</div><div class="v" id="pow">–</div><div class="s">W</div></div>
       </div>
-      <div class="sub"><div><b id="cad">–</b><span>סל״ד</span></div><div><b id="stepLeft">0:00</b><span>נשאר בשלב</span></div><div><b id="avg">–</b><span>ממוצע W</span></div></div>
+      <div class="sub"><div><b id="hr">–</b><span>דופק</span></div><div><b id="cad">–</b><span>סל״ד</span></div><div><b id="stepLeft">0:00</b><span>נשאר בשלב</span></div><div><b id="avg">–</b><span>ממוצע W</span></div></div>
     </div>
     <div class="card">
       <div id="stepName"></div><div id="next"></div>
@@ -275,6 +277,31 @@ async function onDrop(){
 }
 function disconnect(){BT.wantOff=true;try{BT.dev&&BT.dev.gatt.disconnect();}catch(e){}BT.cp=null;dev("off","הטריינר לא מחובר","Tacx NEO ב־Bluetooth");}
 
+// ---------- heart-rate sensor (standard BLE Heart Rate service) ----------
+const HRS=bU("180d"),HRM=bU("2a37");
+const HR={dev:null,on:false,busy:false,wantOff:false};
+function hrDev(state,a,b){$("hrDot").className="dot"+(state==="on"?" on":state==="busy"?" busy":"");$("hrA").textContent=a;$("hrB").textContent=b||"";$("hrConnect").textContent=state==="on"?"ניתוק":"חיבור";$("hrConnect").disabled=state==="busy";}
+async function hrPick(){
+  if(!navigator.bluetooth){$("noBt").hidden=false;return;}
+  try{log("HR requestDevice");const d=await navigator.bluetooth.requestDevice({filters:[{services:[HRS]}],optionalServices:[HRS]});
+    HR.dev=d;HR.wantOff=false;d.removeEventListener("gattserverdisconnected",hrDrop);d.addEventListener("gattserverdisconnected",hrDrop);log("HR picked",d.name||"(no name)");await hrConnect();
+  }catch(e){log("HR requestDevice failed:",errS(e));if(e&&e.name==="NotFoundError"){msg("לא נבחר חיישן דופק. בשעון Garmin צריך להפעיל קודם \"שידור דופק\"; רצועה צריכה להיות על הגוף ולחה.");return;}msg("חיבור הדופק נכשל: "+errS(e));}
+}
+async function hrConnect(){
+  if(HR.busy)return false;HR.busy=true;HR.on=false;
+  try{hrDev("busy","מתחבר לדופק…",HR.dev.name||"");
+    const srv=await HR.dev.gatt.connect();await wait(400);
+    const s=await srv.getPrimaryService(HRS),c=await s.getCharacteristic(HRM);
+    await c.startNotifications();c.addEventListener("characteristicvaluechanged",onHr);
+    HR.on=true;hrDev("on",HR.dev.name||"חיישן דופק","מחובר");log("HR ready");return true;
+  }catch(e){log("HR connect failed:",errS(e));hrDev("off","חיישן דופק לא מחובר","החיבור נכשל, נסה שוב");return false;}
+  finally{HR.busy=false;}
+}
+function onHr(e){const v=e.target.value;if(v.byteLength<2)return;const bpm=(v.getUint8(0)&1)&&v.byteLength>=3?v.getUint16(1,true):v.getUint8(1);if(bpm>0)$("hr").textContent=bpm;}
+async function hrDrop(){log("HR disconnected");HR.on=false;$("hr").textContent="–";if(HR.wantOff){hrDev("off","חיישן דופק לא מחובר","");return;}
+  for(let i=1;i<=8;i++){if(await hrConnect())return;if(HR.wantOff)return;await wait(2500);}hrDev("off","הדופק נותק","לחץ על חיבור");}
+function hrOff(){HR.wantOff=true;try{HR.dev&&HR.dev.gatt.disconnect();}catch(e){}HR.on=false;$("hr").textContent="–";hrDev("off","חיישן דופק לא מחובר","");}
+
 // ---------- workouts ----------
 let RIDES=store.get("neoerg.rides",[]),FTP=store.get("neoerg.ftp",233);
 const R={w:null,steps:[],total:0,el:0,off:0,run:false,tick:null,free:false,sumW:0,nW:0,wake:null,ac:null};
@@ -355,6 +382,7 @@ function adjust(d){if(R.free){const s=R.steps[0];s.w=Math.max(40,Math.min(600,s.
 // ---------- wiring ----------
 $("connect").onclick=()=>{if(BT.cp)disconnect();else if(BT.dev&&!BT.wantOff&&navigator.bluetooth){BT.wantOff=false;connectDev().then(ok=>{if(!ok)pick(false);});}else pick(false);};
 $("connectAll").onclick=()=>pick(true);
+$("hrConnect").onclick=()=>{if(HR.on)hrOff();else hrPick();};
 $("proto").value=store.get("neoerg.proto","auto");
 $("proto").onchange=()=>{store.set("neoerg.proto",$("proto").value);if(BT.dev&&BT.dev.gatt&&BT.dev.gatt.connected){try{BT.dev.gatt.disconnect();}catch(e){}}};
 $("test").onclick=async()=>{if(!BT.cp){msg("קודם חבר את הטריינר.");return;}msg("בדיקה: ההתנגדות אמורה לעלות ל־120W ל־10 שניות. תדווש.");log("test 120W");setPower(120,true);await wait(10000);if(R.w)apply(true);else setPower(easyW(),true);msg("הבדיקה הסתיימה. אם הרגשת שההתנגדות עלתה והוואט בפועל התקרב ל־120, השליטה עובדת.");};
