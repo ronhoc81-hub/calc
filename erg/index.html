@@ -40,6 +40,8 @@ button:disabled{opacity:.45}
 .dev>div{flex:1;min-width:0}
 #msg{font-size:14px;color:var(--warn);margin-top:8px;white-space:pre-wrap}
 #msg:empty{display:none}
+#saveWarn{font-size:14px;color:var(--bad);font-weight:600;margin-top:8px;white-space:pre-wrap}
+#saveWarn:empty{display:none}
 details{margin-top:10px;font-size:13px}
 summary{cursor:pointer;color:var(--muted)}
 #log{direction:ltr;text-align:left;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--soft);border-radius:8px;padding:8px;max-height:220px;overflow:auto;white-space:pre-wrap;word-break:break-word;margin-top:6px}
@@ -82,6 +84,34 @@ ol.help li{margin-bottom:4px}
 .hrow button{min-height:40px;padding:8px 12px}
 #recDot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--bad);margin-inline-end:6px;vertical-align:middle}
 #recInfo{font-size:13px;color:var(--muted);text-align:center;margin-top:6px}
+#vidBox iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:10px;display:block;background:#000}
+#vidBox input{flex:1;min-width:0;font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:inherit;direction:ltr}
+/* landscape phone: everything on one screen, no scrolling */
+@media (orientation:landscape) and (max-height:560px){
+  body{padding:calc(4px + env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) calc(4px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px))}
+  main{max-width:none;gap:6px}
+  body.riding main>.card:first-of-type,body.riding .top,body.riding #noBt{display:none}
+  #rideBox:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:6px;height:calc(100dvh - 8px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));grid-auto-rows:min-content}
+  #rideBox .card{padding:8px 10px;border-radius:10px}
+  #rideBox>.c-nums{grid-column:1;grid-row:1}
+  #rideBox>.c-bars{grid-column:2;grid-row:1}
+  #rideBox>.c-ctl{grid-column:1/3;grid-row:2}
+  #rideBox>#vidBox{grid-column:1/3}
+  #rideBox.vid:not([hidden]){grid-template-columns:1fr 1fr 1.6fr}
+  #rideBox.vid>.c-ctl{grid-column:1/3}
+  #rideBox.vid>#vidBox{grid-column:3;grid-row:1/4}
+  #tipsBox{display:none}
+  #end{grid-column:1/3;min-height:36px;padding:4px}
+  .n{padding:2px 4px}.n .v{font-size:44px}.n .k,.n .s{font-size:12px;min-height:0}
+  .sub{margin-top:4px;padding-top:4px}.sub b{font-size:20px}
+  #stepName{font-size:15px}#next{font-size:13px}
+  #bars{height:72px;margin-top:6px}
+  .times{margin-top:2px}
+  .c-ctl{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center}
+  .ctl,.adj{margin:0}
+  button{min-height:40px;padding:6px 8px}button.big{min-height:44px;font-size:17px}
+  #off,#recInfo{grid-column:1/3;margin:0;min-height:0}
+}
 </style>
 </head>
 <body>
@@ -94,6 +124,7 @@ ol.help li{margin-bottom:4px}
     <div class="dev" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><span class="dot" id="hrDot"></span><div><b id="hrA">חיישן דופק לא מחובר</b><small id="hrB">רצועת דופק, או שעון Garmin במצב שידור דופק</small></div>
       <button id="hrConnect">חיבור</button></div>
     <div id="msg" role="status"></div>
+    <div id="saveWarn" role="alert"></div>
     <details id="adv"><summary>אבחון והגדרות חיבור</summary>
       <div class="row" style="margin-top:8px"><label for="proto">פרוטוקול</label>
         <select id="proto"><option value="auto">אוטומטי</option><option value="fec">Tacx FE-C</option><option value="ftms">FTMS</option></select>
@@ -147,24 +178,25 @@ ol.help li{margin-bottom:4px}
 
   <!-- ride -->
   <section id="rideBox" hidden>
-    <div class="card">
+    <div class="card c-nums">
       <div class="nums">
         <div class="n tgt"><div class="k">יעד</div><div class="v" id="tgt">–</div><div class="s" id="tgtS">W</div></div>
         <div class="n"><div class="k">בפועל</div><div class="v" id="pow">–</div><div class="s">W</div></div>
       </div>
       <div class="sub"><div><b id="hr">–</b><span>דופק</span></div><div><b id="cad">–</b><span>סל״ד</span></div><div><b id="stepLeft">0:00</b><span>נשאר בשלב</span></div><div><b id="avg">–</b><span>ממוצע W</span></div></div>
     </div>
-    <div class="card">
+    <div class="card c-bars">
       <div id="stepName"></div><div id="next"></div>
       <div id="bars"><div id="head"></div></div>
       <div class="times"><span id="el">0:00</span><span id="rem">-0:00</span></div>
     </div>
-    <div class="card">
+    <div class="card c-ctl">
       <div class="ctl"><button id="prev" aria-label="השלב הקודם">⏮</button><button id="play" class="pri big">▶ התחלה</button><button id="nextB" aria-label="השלב הבא">⏭</button></div>
       <div class="adj"><button data-d="-25">−25</button><button data-d="-5">−5</button><button data-d="5">+5</button><button data-d="25">+25</button></div>
       <div id="off"></div>
       <div id="recInfo" hidden><span id="recDot"></span><span id="recTxt">מקליט</span></div>
     </div>
+    <div class="card" id="vidBox"><div class="row" id="vidForm"><input id="vidUrl" type="url" placeholder="קישור YouTube לצפייה תוך כדי" aria-label="קישור YouTube"><button id="vidGo">הצג</button></div><div id="vidWrap" hidden><iframe id="vidFrame" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe><div class="row" style="margin-top:6px"><button id="vidX" class="ghost grow">סגירת הסרטון</button></div></div><p class="muted" id="vidNote" style="margin-top:6px">כך האימון ממשיך לרוץ: הסרטון מתנגן בתוך הטריינר ולא באפליקציית YouTube.</p></div>
     <div class="card" id="tipsBox"><div id="tips"></div></div>
     <button id="end">סיום וחזרה לרשימה</button>
   </section>
@@ -182,17 +214,26 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const fmt=s=>{s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s/60)%60,x=String(s%60).padStart(2,"0");return h?`${h}:${String(m).padStart(2,"0")}:${x}`:`${m}:${x}`;};
 const errS=e=>[e&&e.name,e&&e.message].filter(Boolean).join(": ")||String(e);
 const hex=v=>Array.from(new Uint8Array(v.buffer||v,v.byteOffset||0,v.byteLength)).map(b=>b.toString(16).padStart(2,"0")).join(" ");
-const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){saveWarn(k,e);return false;}}};
+// a failed save (storage full or blocked) must be visible, never silent
+function saveWarn(k,e){try{log("save failed:",k,errS(e));}catch(_){}
+  const el=$("saveWarn");if(el)el.textContent=k==="neoerg.cur"||k==="neoerg.hist"
+    ?"השמירה במכשיר נכשלה (האחסון מלא או חסום). האימון נשאר בזיכרון של הדף בלבד: אל תסגור את הדף, ובסיום שמור קובץ FIT."
+    :"השמירה במכשיר נכשלה (האחסון מלא או חסום). ההגדרה או האימונים שנטענו לא יישמרו אחרי סגירת הדף.";}
 
 // ---------- log ----------
 const LOG=[];
 function log(...a){const t=new Date().toTimeString().slice(0,8);const line=t+" "+a.join(" ");LOG.push(line);if(LOG.length>300)LOG.shift();const el=$("log");el.textContent=LOG.join("\n");el.scrollTop=el.scrollHeight;}
 function msg(t){$("msg").textContent=t||"";}
+// trainer command errors go to the status line; cleared again once a command succeeds
+let BT_ERR="";
+function btErr(t){BT_ERR=t;msg(t);}
+function btOk(){if(BT_ERR&&$("msg").textContent===BT_ERR)msg("");BT_ERR="";}
 function dev(state,a,b){const d=$("dot");d.className="dot"+(state==="on"?" on":state==="busy"?" busy":"");$("devA").textContent=a;$("devB").textContent=b||"";
   $("connect").textContent=state==="on"?"ניתוק":"חיבור";$("connect").disabled=state==="busy";}
 
 // ---------- Bluetooth ----------
-const BT={dev:null,mode:null,cp:null,q:Promise.resolve(),lastW:null,lastSent:0,connecting:false,wantOff:false,cpWait:null,noResp:false};
+const BT={dev:null,mode:null,cp:null,q:Promise.resolve(),lastW:null,lastSent:0,connecting:false,wantOff:false,cpWait:null,noResp:false,wErr:false};
 const getSvc=async(srv,id)=>{try{return await srv.getPrimaryService(id);}catch(e){log("service",id.slice(4,8),"-",e.name||e);return null;}};
 const getChr=async(s,id)=>{try{return await s.getCharacteristic(id);}catch(e){log("char",id.slice(4,8),"-",e.name||e);return null;}};
 async function pick(all){
@@ -261,23 +302,31 @@ async function setupFtms(srv){
 function cpCmd(bytes){return new Promise(res=>{let done=false;const fin=v=>{if(done)return;done=true;BT.cpWait=null;res(v);};
   BT.cpWait={op:bytes[0],fin};write(bytes);setTimeout(()=>fin(null),2500);});}
 function onCp(e){const v=e.target.value;if(v.byteLength<3||v.getUint8(0)!==0x80)return;const op=v.getUint8(1),r=v.getUint8(2);
-  if(r!==1)log("FTMS reply op",op,"result",r);
+  if(r!==1){log("FTMS reply op",op,"result",r);
+    btErr("הטריינר דחה פקודה ("+(FT_RES[r]||"קוד "+r)+"). ייתכן שהיעד לא הוחל: בדוק שהוואט בפועל עוקב אחרי היעד."+(r===5?" מבקש שליטה מחדש…":""));}   // the target is sent again within 2 s anyway
+  else if(op===0x05)btOk();
   if(BT.cpWait&&BT.cpWait.op===op)BT.cpWait.fin(r);
   else if(r===5){log("control lost, requesting again");write([0x00]);BT.lastW=null;}}
+const FT_RES={2:"פקודה לא נתמכת",3:"ערך לא תקין",4:"הפעולה נכשלה",5:"אין הרשאת שליטה"};
 function write(bytes){
   BT.q=BT.q.then(async()=>{const c=BT.cp;if(!c)return;const v=new Uint8Array(bytes);
     try{
       if(BT.noResp&&c.writeValueWithoutResponse)await c.writeValueWithoutResponse(v);
       else if(c.writeValueWithResponse)await c.writeValueWithResponse(v);
       else await c.writeValue(v);
-    }catch(e){log("write failed:",errS(e),"·",hex(v));
-      if(!BT.noResp&&c.writeValueWithoutResponse&&c.properties&&c.properties.writeWithoutResponse){BT.noResp=true;try{await c.writeValueWithoutResponse(v);}catch(_){}}
-      BT.lastW=null;}
+      if(BT.wErr){BT.wErr=false;btOk();}
+    }catch(e){log("write failed:",errS(e),"·",hex(v));let saved=false;
+      if(!BT.noResp&&c.writeValueWithoutResponse&&c.properties&&c.properties.writeWithoutResponse){BT.noResp=true;try{await c.writeValueWithoutResponse(v);saved=true;}catch(e2){log("write retry failed:",errS(e2));}}
+      BT.lastW=null;
+      if(!saved&&BT.cp===c){BT.wErr=true;btErr("שליחת פקודה לטריינר נכשלה ("+errS(e)+"). היעד אולי לא הוחל; מנסה שוב.");}}
   });return BT.q;
 }
 const fecMsg=p=>{const m=[0xA4,9,0x4F,5,...p];m.push(m.reduce((a,b)=>a^b,0));return m;};
+// safety cap for every target sent to the trainer: never above 2×FTP (but at least 400 W so sprints still work)
+const capW=()=>Math.max(400,Math.round((FTP>0?FTP:233)*2));
+const OFF_MAX=100;   // manual correction is limited to ±100 W
 function setPower(w,force){
-  if(!BT.cp)return;w=Math.max(0,Math.min(2000,Math.round(w)));
+  if(!BT.cp)return;w=Math.round(+w);if(!isFinite(w))w=0;w=Math.max(0,Math.min(capW(),w));
   const now=Date.now();if(!force&&w===BT.lastW&&now-BT.lastSent<2000)return;   // resend the same target every 2 s so the trainer holds it firmly
   if(w!==BT.lastW)log("target",w+"W");BT.lastW=w;BT.lastSent=now;
   if(BT.mode==="fec"){const u=w*4;write(fecMsg([0x31,0xFF,0xFF,0xFF,0xFF,0xFF,u&255,(u>>8)&255]));}
@@ -324,22 +373,43 @@ async function hrDrop(){log("HR disconnected");HR.on=false;$("hr").textContent="
 function hrOff(){HR.wantOff=true;try{HR.dev&&HR.dev.gatt.disconnect();}catch(e){}HR.on=false;$("hr").textContent="–";hrDev("off","חיישן דופק לא מחובר","");}
 
 // ---------- workouts ----------
-let RIDES=store.get("neoerg.rides",[]),FTP=store.get("neoerg.ftp",233);
-const R={w:null,steps:[],total:0,el:0,off:0,run:false,tick:null,free:false,sumW:0,nW:0,wake:null,ac:null};
+let RIDES=store.get("neoerg.rides",[]),FTP=+store.get("neoerg.ftp",233);
+if(!Array.isArray(RIDES))RIDES=[];if(!(FTP>=80&&FTP<=500))FTP=233;
+const R={w:null,steps:[],total:0,el:0,off:0,run:false,tick:null,free:false,sumW:0,nW:0,wake:null,ac:null,last:0,woke:false};
 function decode(text){
   text=String(text||"").trim();const i=text.indexOf("w=");if(i>=0)text=text.slice(i+2);text=text.split(/[&\s]/)[0];
   const b=text.replace(/-/g,"+").replace(/_/g,"/");const bin=atob(b+"===".slice((b.length+3)%4));
   const j=JSON.parse(new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0))));
   if(!j||!Array.isArray(j.r))throw new Error("format");
-  const rides=j.r.map(r=>({id:String(r.id||r.d+r.t),d:String(r.d||""),t:String(r.t||"אימון"),n:String(r.n||""),
-    s:(r.s||[]).map(x=>({sec:+x[0],w:x[1]>0?+x[1]:null,lo:x[2]>0?+x[2]:null,hi:x[3]>0?+x[3]:null,d:String(x[4]||"")})).filter(x=>x.sec>0)})).filter(r=>r.s.length);
-  return {ftp:+j.f>0?+j.f:null,rides};
+  // validate everything before it can reach the trainer: finite numbers, sane FTP, watts within the safety cap, positive durations
+  const bad=m=>{const e=new Error(m);e.user=true;throw e;};
+  let ftp=null;
+  if(j.f!=null&&j.f!==""&&j.f!==0){ftp=+j.f;if(!isFinite(ftp)||ftp<80||ftp>500)bad("ה־FTP בקישור לא הגיוני ("+String(j.f).slice(0,12)+").");ftp=Math.round(ftp);}
+  const cap=Math.max(400,Math.round((ftp||FTP)*2));
+  if(j.r.length>120)bad("יותר מדי אימונים בקישור.");
+  const watt=(v,what)=>{if(v==null||v===""||v===0)return null;const n=+v;if(!isFinite(n)||n<0)bad("ערך וואט לא תקין ב"+what+".");if(n===0)return null;
+    if(n>cap)bad("יעד של "+Math.round(n)+"W ב"+what+" גבוה מהתקרה הבטוחה ("+cap+"W).");return Math.round(n);};
+  const rides=j.r.map((r,ri)=>{if(!r||typeof r!=="object")bad("אימון לא תקין בקישור.");
+    const t=String(r.t||"אימון").slice(0,80),what="אימון "+(ri+1)+" ("+t+")";
+    if(r.s!=null&&!Array.isArray(r.s))bad("שלבים לא תקינים ב"+what+".");
+    if((r.s||[]).length>600)bad("יותר מדי שלבים ב"+what+".");
+    const s=(r.s||[]).filter(x=>!Array.isArray(x)||(x[0]!=null&&+x[0]!==0)).map(x=>{if(!Array.isArray(x))bad("שלב לא תקין ב"+what+".");const sec=+x[0];   // empty (0 s) steps are skipped, as before
+      if(!isFinite(sec)||sec<0||sec>12*3600)bad("משך שלב לא תקין ב"+what+".");
+      return {sec:Math.round(sec),w:watt(x[1],what),lo:watt(x[2],what),hi:watt(x[3],what),d:String(x[4]||"").slice(0,80)};});
+    if(s.reduce((a,x)=>a+x.sec,0)>12*3600)bad("משך לא הגיוני ב"+what+".");
+    return {id:String(r.id||String(r.d||"")+t).slice(0,80),d:String(r.d||"").slice(0,10),t,n:String(r.n||"").slice(0,2000),s};}).filter(r=>r.s.length);
+  return {ftp,rides};
 }
-function importText(text,quiet){
+function importData(o){
+  RIDES=o.rides;if(o.ftp)FTP=o.ftp;const a=store.set("neoerg.rides",RIDES),b=store.set("neoerg.ftp",FTP);
+  $("loadMsg").textContent="נטענו "+RIDES.length+" אימונים · FTP "+FTP+"W."+(a&&b?"":" שים לב: השמירה במכשיר נכשלה, והם יימחקו כשהדף ייסגר.");$("paste").value="";renderList();
+}
+const importErr=e=>e&&e.user?"הטעינה נדחתה: "+e.message:"לא הצלחתי לקרוא את מה שהודבק. העתק שוב מהאפליקציה והדבק את הכול.";
+function importText(text){
   try{const o=decode(text);if(!o.rides.length)throw new Error("empty");
-    RIDES=o.rides;if(o.ftp)FTP=o.ftp;store.set("neoerg.rides",RIDES);store.set("neoerg.ftp",FTP);
-    $("loadMsg").textContent="נטענו "+RIDES.length+" אימונים.";$("paste").value="";renderList();return true;
-  }catch(e){if(!quiet)$("loadMsg").textContent="לא הצלחתי לקרוא את מה שהודבק. העתק שוב מהאפליקציה והדבק את הכול.";return false;}
+    if(R.run){$("loadMsg").textContent="אי אפשר לטעון אימונים באמצע אימון. השהה או סיים קודם.";return false;}
+    importData(o);return true;
+  }catch(e){$("loadMsg").textContent=importErr(e);return false;}
 }
 const dm=d=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(d);return m?(+m[3])+"."+(+m[2]):d;};
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
@@ -360,7 +430,7 @@ function openRide(r,free){
 }
 function closeRide(){stop();const done=recFinish();R.w=null;$("listBox").hidden=false;$("rideBox").hidden=true;$("back").hidden=true;$("ttl").textContent="טריינר ERG";renderList();if(done)showSum(done);}
 function at(t){let a=0;for(let i=0;i<R.steps.length;i++){if(t<a+R.steps[i].sec)return{i,s:R.steps[i],into:t-a,start:a};a+=R.steps[i].sec;}return null;}
-function target(){const x=at(Math.min(R.el,R.total-.01));if(!x||!x.s.w)return null;return Math.max(0,x.s.w+R.off);}
+function target(){const x=at(Math.min(R.el,R.total-.01));if(!x||!x.s.w)return null;return Math.max(0,Math.min(capW(),x.s.w+R.off));}
 const easyW=()=>Math.round(FTP*.4);
 // while riding: the step target (steps without a power target get an easy 50% FTP); paused or idle: easy spin
 // smooth transitions: big target changes ramp over ~3 s instead of one jump, so the legs are not hit by a wall
@@ -389,45 +459,67 @@ function beep(n){try{const C=window.AudioContext||window.webkitAudioContext;if(!
 async function hold(){try{if(navigator.wakeLock&&!R.wake){R.wake=await navigator.wakeLock.request("screen");R.wake.addEventListener("release",()=>{R.wake=null;});}}catch(e){}}
 function play(){
   if(!R.w)return;if(R.el>=R.total){R.el=0;R.sumW=0;R.nW=0;}
+  if(R.woke){R.woke=false;msg("");}
   R.run=true;$("play").textContent="⏸ השהיה";beep(1);hold();apply(true);recStart();
-  let last=Date.now(),ls=at(R.el)?.i,warned=-1;
+  let ls=at(R.el)?.i,warned=-1;R.last=Date.now();
   clearInterval(R.tick);
-  R.tick=setInterval(()=>{const now=Date.now();R.el+=(now-last)/1000;last=now;
+  R.tick=setInterval(()=>{if(wakeCheck())return;const now=Date.now();R.el+=(now-R.last)/1000;R.last=now;
     if(R.el>=R.total){R.el=R.total;pause();render();beep(3);return;}
-    const x=at(R.el);if(x.i!==ls){ls=x.i;beep(2);}
-    else if(!R.free&&x.s.sec-x.into<=3&&warned!==x.i&&R.steps[x.i+1]){warned=x.i;beep(1);}
+    const x=at(R.el);if(x.i!==ls){ls=x.i;beep(1);}
     apply();render();},500);
 }
+// watchdog: if the page was asleep (screen off, tab in the background) the clock must not jump ahead and skip steps.
+// The workout is paused where it was suspended, the trainer gets the easy target, and the rider resumes deliberately.
+const WAKE_GAP=5000;
+function wakeCheck(){
+  if(!R.run||!R.last)return false;const gap=Date.now()-R.last;if(gap<=WAKE_GAP)return false;
+  log("timer gap",Math.round(gap/1000)+"s: paused at",fmt(R.el));
+  msg("הדף היה ברקע "+fmt(gap/1000)+" דק׳. השעון המשיך לרוץ, ובזמן הזה הטריינר החזיק את היעד האחרון. עכשיו הוא עובר ליעד של השלב הנוכחי.");
+  setTimeout(()=>msg(""),8000);
+  return false;}
 function pause(){clearInterval(R.tick);R.tick=null;R.run=false;recPause();$("play").textContent=R.el>0&&R.el<R.total?"▶ המשך":"▶ התחלה";apply(true);
   try{R.wake&&R.wake.release();}catch(e){}R.wake=null;}
 function stop(){if(R.run)pause();R.el=0;}
 function jump(dir){if(R.free)return;const x=at(Math.min(R.el,R.total-1));if(!x)return;
   R.el=dir>0?x.start+x.s.sec:(x.into>5||x.i===0?x.start:x.start-R.steps[x.i-1].sec);
   R.el=Math.max(0,Math.min(R.total-.5,R.el));apply(true);render();}
-function adjust(d){if(R.free){const s=R.steps[0];s.w=Math.max(40,Math.min(600,s.w+d));store.set("neoerg.freeW",s.w);}else R.off+=d;apply(true);render();}
+function adjust(d){if(R.free){const s=R.steps[0];s.w=Math.max(40,Math.min(600,capW(),(+s.w||0)+d));store.set("neoerg.freeW",s.w);}else R.off=Math.max(-OFF_MAX,Math.min(OFF_MAX,R.off+d));apply(true);render();}
 
 // ---------- recording: one sample per second of riding, saved on the device ----------
 const CUR={w:null,wT:0,hr:null,hrT:0,c:null,cT:0};   // latest sensor values + when they arrived
 const fresh=(v,t)=>v!=null&&Date.now()-t<5000?v:null;
-let REC=null,recTick=null,lastSave=0;
+let REC=null,recTick=null,lastSave=0,recLast=null;
 let HIST=store.get("neoerg.hist",[]);
 function recStart(){
   if(!REC)REC={id:"r"+Date.now(),name:R.free?"רכיבה חופשית":R.w.t,date:R.w.d||today(),start:Date.now(),ftp:FTP,s:[]};
-  clearInterval(recTick);recTick=setInterval(recSample,1000);$("recInfo").hidden=false;recInfo();
+  clearInterval(recTick);recLast=null;recTick=setInterval(recSample,500);$("recInfo").hidden=false;recInfo();
 }
+// samples are keyed by the wall clock, not by how often the timer fired: a throttled timer (1-5 s late) is back-filled so the
+// series stays one sample per second; a longer gap is a pause (see wakeCheck) and is not filled
 function recSample(){if(!REC||!R.run)return;
-  REC.s.push([Math.round(Date.now()/1000),fresh(CUR.w,CUR.wT),fresh(CUR.hr,CUR.hrT),fresh(CUR.c,CUR.cT)]);
+  const t=Math.floor(Date.now()/1000);if(recLast!=null&&t<=recLast)return;
+  const v=[fresh(CUR.w,CUR.wT),fresh(CUR.hr,CUR.hrT),fresh(CUR.c,CUR.cT)];
+  if(recLast!=null&&t-recLast<=WAKE_GAP/1000)for(let x=recLast+1;x<t;x++)REC.s.push([x,...v]);
+  REC.s.push([t,...v]);recLast=t;
   recInfo();if(Date.now()-lastSave>10000)recSave();}
-function recInfo(){if(REC)$("recTxt").textContent="מקליט · "+fmt(REC.s.length)+" נשמרו במכשיר";}
-function recPause(){clearInterval(recTick);recTick=null;if(REC){recSave();$("recTxt").textContent="ההקלטה בהשהיה · "+fmt(REC.s.length);}}
-function recSave(){lastSave=Date.now();if(REC)store.set("neoerg.cur",REC);}
+// riding time of a recording from its timestamps (gaps of up to 5 s count, longer gaps are pauses)
+function recT(s){let t=0;for(let i=0;i<s.length;i++){const g=i?s[i][0]-s[i-1][0]:1;t+=g>=1&&g<=WAKE_GAP/1000?g:1;}return t;}
+let recOk=true;
+function recInfo(){if(REC)$("recTxt").textContent="מקליט · "+fmt(recT(REC.s))+(recOk?" נשמרו במכשיר":" · לא נשמר במכשיר!");}
+function recPause(){clearInterval(recTick);recTick=null;if(REC){recSave();$("recTxt").textContent="ההקלטה בהשהיה · "+fmt(recT(REC.s))+(recOk?"":" · לא נשמר במכשיר!");}}
+function recSave(){lastSave=Date.now();if(REC){recOk=store.set("neoerg.cur",REC);if(recOk)$("saveWarn").textContent="";}}
 // close the current recording: keep it in history (if at least a minute) and return its summary
 function recFinish(){
   clearInterval(recTick);recTick=null;$("recInfo").hidden=true;
-  const r=REC;REC=null;try{localStorage.removeItem("neoerg.cur");}catch(e){}
-  if(!r||r.s.length<60)return null;
+  const r=REC;REC=null;recOk=true;try{localStorage.removeItem("neoerg.cur");}catch(e){}
+  if(!r||recT(r.s)<60)return null;
   r.sum=summary(r);HIST=[r,...HIST.filter(x=>x.id!==r.id)].slice(0,15);
-  let ok=false;while(!ok&&HIST.length){try{localStorage.setItem("neoerg.hist",JSON.stringify(HIST));ok=true;}catch(e){HIST.pop();}}
+  // storage full: drop the oldest saved rides to make room, but never the ride being saved now
+  let ok=false,dropped=0,err=null;
+  for(;;){try{localStorage.setItem("neoerg.hist",JSON.stringify(HIST));ok=true;break;}catch(e){err=e;if(HIST.length>1){HIST.pop();dropped++;}else break;}}
+  if(!ok){log("history save failed:",errS(err));try{localStorage.setItem("neoerg.cur",JSON.stringify(r));}catch(e){}   // keep a copy for recovery if there is room
+    $("saveWarn").textContent="האימון \""+r.name+"\" לא נשמר במכשיר (האחסון מלא או חסום). הוא קיים רק בדף הפתוח: שמור עכשיו קובץ FIT לפני שסוגרים.";}
+  else if(dropped){log("history: dropped",dropped,"old rides to make room");$("saveWarn").textContent="האחסון במכשיר מלא: כדי לשמור את האימון הזה הוסרו "+dropped+" אימונים ישנים מהרשימה.";}
   renderHist();return r;
 }
 function summary(r){
@@ -436,9 +528,11 @@ function summary(r){
   const pw=s.map(x=>x[1]||0);let np=null,best5=null;
   if(pw.length>=30){let q=0,n=0,sum=0;for(let i=0;i<pw.length;i++){sum+=pw[i];if(i>=30)sum-=pw[i-30];if(i>=29){q+=Math.pow(sum/30,4);n++;}}np=Math.round(Math.pow(q/n,.25));}
   for(let i=4;i<pw.length;i++){const a=(pw[i]+pw[i-1]+pw[i-2]+pw[i-3]+pw[i-4])/5;if(best5==null||a>best5)best5=a;}
-  const t=s.length,ftp=r.ftp||FTP,IF=np&&ftp?np/ftp:null;
+  // time and work come from the timestamps, so a recording made with a throttled timer is not under-counted
+  const t=recT(s),ftp=r.ftp||FTP,IF=np&&ftp?np/ftp:null;
+  let j=0;for(let i=0;i<s.length;i++){const g=i?s[i][0]-s[i-1][0]:1;j+=pw[i]*(g>=1&&g<=WAKE_GAP/1000?g:1);}
   return {t,el:s.length?s[s.length-1][0]-s[0][0]+1:0,avgW:avg(P),maxW:mx(P),best5:best5==null?null:Math.round(best5),np,
-    avgHr:avg(H),maxHr:mx(H),avgC:avg(C),kj:Math.round(pw.reduce((p,v)=>p+v,0)/1000),
+    avgHr:avg(H),maxHr:mx(H),avgC:avg(C),kj:Math.round(j/1000),
     IF:IF?Math.round(IF*100)/100:null,tss:IF?Math.round(t*np*IF/(ftp*3600)*100):null};
 }
 function showSum(r){if(!r)return;const m=r.sum,box=$("sumStats");box.textContent="";
@@ -452,7 +546,7 @@ function renderHist(){const box=$("hist");box.textContent="";$("histBox").hidden
     const f=document.createElement("button");f.textContent="FIT";f.onclick=()=>saveFit(r);
     const v=document.createElement("button");v.textContent="סיכום";v.className="ghost";v.onclick=()=>showSum(r);
     const x=document.createElement("button");x.textContent="מחיקה";x.className="ghost";x.onclick=()=>{if(!x.dataset.arm){x.dataset.arm=1;x.textContent="בטוח?";setTimeout(()=>{delete x.dataset.arm;x.textContent="מחיקה";},3000);return;}
-      HIST=HIST.filter(y=>y.id!==r.id);store.set("neoerg.hist",HIST);renderHist();};
+      HIST=HIST.filter(y=>y.id!==r.id);if(store.set("neoerg.hist",HIST))$("saveWarn").textContent="";renderHist();};
     row.append(d,v,f,x);box.append(row);});}
 
 // ---------- FIT file (activity, indoor cycling) ----------
@@ -505,18 +599,38 @@ $("test").onclick=async()=>{if(!BT.cp){msg("קודם חבר את הטריינר.
 $("copyLog").onclick=async()=>{const t="UA: "+navigator.userAgent+"\nBT: "+(!!navigator.bluetooth)+"\n"+LOG.join("\n");
   try{await navigator.clipboard.writeText(t);$("copyLog").textContent="הועתק";}catch(e){const r=document.createRange();r.selectNodeContents($("log"));const s=getSelection();s.removeAllRanges();s.addRange(r);$("copyLog").textContent="סמן והעתק";}
   setTimeout(()=>$("copyLog").textContent="העתק יומן",2500);};
-$("load").onclick=()=>importText($("paste").value);
-$("free").onclick=()=>openRide({id:"free",d:"",t:"רכיבה חופשית",n:"",s:[{sec:6*3600,w:store.get("neoerg.freeW",Math.round(FTP*.6)),lo:null,hi:null,d:""}]},true);
+$("load").onclick=()=>{importText($("paste").value);};
+$("free").onclick=()=>openRide({id:"free",d:"",t:"רכיבה חופשית",n:"",s:[{sec:6*3600,w:Math.max(40,Math.min(600,capW(),+store.get("neoerg.freeW",0)||Math.round(FTP*.6))),lo:null,hi:null,d:""}]},true);
 $("back").onclick=$("end").onclick=()=>{const b=$("end");
   if(R.el>0&&R.el<R.total&&!b.dataset.arm){b.dataset.arm="1";b.textContent="לחץ שוב כדי לסיים";setTimeout(()=>{delete b.dataset.arm;b.textContent="סיום וחזרה לרשימה";},4000);return;}
   delete b.dataset.arm;b.textContent="סיום וחזרה לרשימה";closeRide();setPower(easyW(),true);};
 $("play").onclick=()=>R.run?pause():play();
+// YouTube inside the trainer, so the page stays in front and the workout keeps running
+function ytId(u){u=(u||"").trim();const m=u.match(/(?:youtu\.be\/|v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/);return m?m[1]:/^[\w-]{11}$/.test(u)?u:null;}
+function showVid(u){const id=ytId(u);if(!id){$("vidNote").textContent="לא זיהיתי קישור YouTube";return;}
+  store.set("neoerg.vid",u);$("vidFrame").src="https://www.youtube-nocookie.com/embed/"+id+"?playsinline=1&autoplay=1&rel=0";
+  $("vidWrap").hidden=false;$("vidForm").hidden=true;$("vidNote").hidden=true;$("rideBox").classList.add("vid");}
+$("vidGo").onclick=()=>showVid($("vidUrl").value);
+$("vidUrl").value=store.get("neoerg.vid","");
+$("vidX").onclick=()=>{$("vidFrame").src="about:blank";$("vidWrap").hidden=true;$("vidForm").hidden=false;$("vidNote").hidden=false;$("rideBox").classList.remove("vid");};
+new MutationObserver(()=>document.body.classList.toggle("riding",!$("rideBox").hidden)).observe($("rideBox"),{attributes:true,attributeFilter:["hidden"]});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&R.run){wakeCheck();R.last=R.last||Date.now();}});
 $("prev").onclick=()=>jump(-1);$("nextB").onclick=()=>jump(1);
 document.querySelectorAll(".adj button").forEach(b=>b.onclick=()=>adjust(+b.dataset.d));
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&R.run)hold();});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&R.run&&!wakeCheck())hold();});
+window.addEventListener("pageshow",()=>{wakeCheck();});
 window.addEventListener("beforeunload",e=>{recSave();if(R.run){e.preventDefault();e.returnValue="";}});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")recSave();});
-function fromHash(){const h=location.hash;if(h.includes("w=")){const ok=importText(h,true);try{history.replaceState(null,"",location.pathname+location.search);}catch(e){}if(ok)$("loadMsg").textContent="נטענו "+RIDES.length+" אימונים מהקישור.";}}
+// a link (#w=...) never replaces the stored workouts or the FTP by itself: it is validated, then the rider must confirm
+function fromHash(){const h=location.hash;if(!h.includes("w="))return;
+  try{history.replaceState(null,"",location.pathname+location.search);}catch(e){}
+  let o;try{o=decode(h);if(!o.rides.length)throw new Error("empty");}catch(e){$("loadMsg").textContent=e&&e.user?"הקישור נדחה: "+e.message:"הקישור לא תקין, ולא נטען ממנו דבר.";return;}
+  if(R.run){$("loadMsg").textContent="אי אפשר לטעון אימונים מקישור באמצע אימון. השהה או סיים קודם.";return;}
+  const q="לטעון מהקישור "+o.rides.length+" אימונים"+(RIDES.length?" במקום "+RIDES.length+" האימונים השמורים":"")+"?\n"
+    +(o.ftp?"ה־FTP ייקבע ל־"+o.ftp+"W"+(o.ftp!==FTP?" (כרגע "+FTP+"W)":"")+".":"ה־FTP נשאר "+FTP+"W.")+"\nאשר רק אם הקישור הגיע מהאפליקציה שלך.";
+  let yes=false;try{yes=window.confirm(q);}catch(e){}
+  if(!yes){$("loadMsg").textContent="הטעינה מהקישור בוטלה. האימונים וה־FTP השמורים לא השתנו.";return;}
+  importData(o);$("loadMsg").textContent+=" (מהקישור)";}
 window.addEventListener("hashchange",fromHash);
 log("page loaded · bluetooth:",!!navigator.bluetooth,"· wakeLock:",!!navigator.wakeLock);
 if(!navigator.bluetooth){$("noBt").hidden=false;}
