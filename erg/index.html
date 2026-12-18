@@ -72,6 +72,16 @@ textarea{width:100%;min-height:76px;font:13px ui-monospace,Menlo,monospace;direc
 #tips{font-size:14px;color:var(--muted);white-space:pre-wrap}
 ol.help{margin:6px 0 0;padding-inline-start:20px;font-size:14px;color:var(--muted)}
 ol.help li{margin-bottom:4px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.stats div{background:var(--soft);border-radius:10px;padding:8px 4px}
+.stats b{display:block;font-size:22px;font-variant-numeric:tabular-nums;direction:ltr}
+.stats span{color:var(--muted);font-size:12px}
+.hrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.hrow:first-child{border-top:0}
+.hrow div{flex:1;min-width:0}.hrow small{color:var(--muted);display:block;font-size:13px}
+.hrow button{min-height:40px;padding:8px 12px}
+#recDot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--bad);margin-inline-end:6px;vertical-align:middle}
+#recInfo{font-size:13px;color:var(--muted);text-align:center;margin-top:6px}
 </style>
 </head>
 <body>
@@ -102,10 +112,20 @@ ol.help li{margin-bottom:4px}
 
   <!-- ride list -->
   <section id="listBox">
+    <div class="card" id="sumBox" hidden style="margin-bottom:12px;border-color:var(--accent)">
+      <h2 id="sumTtl">סיכום האימון</h2>
+      <div class="stats" id="sumStats"></div>
+      <div class="row" style="margin-top:10px"><button id="sumFit" class="pri grow">שמירת קובץ FIT</button><button id="sumClose" class="ghost">סגירה</button></div>
+      <p class="muted" style="margin-top:6px">את הקובץ מעלים ל־Garmin Connect (העלאת פעילות), ל־Strava או ל־Intervals.icu. האימון שמור גם כאן למטה, ב"אימונים שהוקלטו".</p>
+    </div>
     <div class="card">
       <h2>האימונים שלך</h2>
       <div id="list"></div>
       <button class="pick" id="free"><b>רכיבה חופשית</b><span>יעד וואט ידני, בלי תוכנית</span></button>
+    </div>
+    <div class="card" style="margin-top:12px" id="histBox" hidden>
+      <h2>אימונים שהוקלטו</h2>
+      <div id="hist"></div>
     </div>
     <div class="card" style="margin-top:12px">
       <h2>טעינת אימונים מהאפליקציה</h2>
@@ -143,6 +163,7 @@ ol.help li{margin-bottom:4px}
       <div class="ctl"><button id="prev" aria-label="השלב הקודם">⏮</button><button id="play" class="pri big">▶ התחלה</button><button id="nextB" aria-label="השלב הבא">⏭</button></div>
       <div class="adj"><button data-d="-25">−25</button><button data-d="-5">−5</button><button data-d="5">+5</button><button data-d="25">+25</button></div>
       <div id="off"></div>
+      <div id="recInfo" hidden><span id="recDot"></span><span id="recTxt">מקליט</span></div>
     </div>
     <div class="card" id="tipsBox"><div id="tips"></div></div>
     <button id="end">סיום וחזרה לרשימה</button>
@@ -297,7 +318,7 @@ async function hrConnect(){
   }catch(e){log("HR connect failed:",errS(e));hrDev("off","חיישן דופק לא מחובר","החיבור נכשל, נסה שוב");return false;}
   finally{HR.busy=false;}
 }
-function onHr(e){const v=e.target.value;if(v.byteLength<2)return;const bpm=(v.getUint8(0)&1)&&v.byteLength>=3?v.getUint16(1,true):v.getUint8(1);if(bpm>0)$("hr").textContent=bpm;}
+function onHr(e){const v=e.target.value;if(v.byteLength<2)return;const bpm=(v.getUint8(0)&1)&&v.byteLength>=3?v.getUint16(1,true):v.getUint8(1);if(bpm>0){$("hr").textContent=bpm;CUR.hr=bpm;CUR.hrT=Date.now();}}
 async function hrDrop(){log("HR disconnected");HR.on=false;$("hr").textContent="–";if(HR.wantOff){hrDev("off","חיישן דופק לא מחובר","");return;}
   for(let i=1;i<=8;i++){if(await hrConnect())return;if(HR.wantOff)return;await wait(2500);}hrDev("off","הדופק נותק","לחץ על חיבור");}
 function hrOff(){HR.wantOff=true;try{HR.dev&&HR.dev.gatt.disconnect();}catch(e){}HR.on=false;$("hr").textContent="–";hrDev("off","חיישן דופק לא מחובר","");}
@@ -330,14 +351,14 @@ function renderList(){
     t.textContent=day+dm(r.d)+" · "+r.t;s.textContent=fmt(r.s.reduce((a,x)=>a+x.sec,0))+(r.d===td?" · היום":"");b.append(t,s);b.onclick=()=>openRide(r);box.append(b);});
 }
 function openRide(r,free){
-  stop();R.w=r;R.free=!!free;R.steps=r.s;R.total=r.s.reduce((a,x)=>a+x.sec,0);R.el=0;R.off=0;R.sumW=0;R.nW=0;
+  stop();showSum(recFinish());$("sumBox").hidden=true;R.w=r;R.free=!!free;R.steps=r.s;R.total=r.s.reduce((a,x)=>a+x.sec,0);R.el=0;R.off=0;R.sumW=0;R.nW=0;
   $("ttl").textContent=free?"רכיבה חופשית":dm(r.d)+" · "+r.t;$("tips").textContent=r.n||"";$("tipsBox").hidden=!r.n;
   const bars=$("bars");bars.querySelectorAll(".b").forEach(n=>n.remove());
   const max=Math.max(...R.steps.map(x=>x.w||FTP*.5)),z=f=>f<.56?1:f<.76?2:f<.88?3:f<1.06?4:5;
   R.steps.forEach(x=>{const b=document.createElement("div"),w=x.w||FTP*.5;b.className="b z"+z(w/FTP);b.style.flex=x.sec;b.style.height=Math.max(10,w/max*100)+"%";b.append(document.createElement("i"));bars.insertBefore(b,$("head"));});
   $("listBox").hidden=true;$("rideBox").hidden=false;$("back").hidden=false;$("play").textContent="▶ התחלה";$("avg").textContent="–";render();window.scrollTo(0,0);
 }
-function closeRide(){stop();R.w=null;$("listBox").hidden=false;$("rideBox").hidden=true;$("back").hidden=true;$("ttl").textContent="טריינר ERG";renderList();}
+function closeRide(){stop();const done=recFinish();R.w=null;$("listBox").hidden=false;$("rideBox").hidden=true;$("back").hidden=true;$("ttl").textContent="טריינר ERG";renderList();if(done)showSum(done);}
 function at(t){let a=0;for(let i=0;i<R.steps.length;i++){if(t<a+R.steps[i].sec)return{i,s:R.steps[i],into:t-a,start:a};a+=R.steps[i].sec;}return null;}
 function target(){const x=at(Math.min(R.el,R.total-.01));if(!x||!x.s.w)return null;return Math.max(0,x.s.w+R.off);}
 const easyW=()=>Math.round(FTP*.4);
@@ -356,13 +377,13 @@ function render(){
   let a=0;$("bars").querySelectorAll(".b").forEach((b,i)=>{const p=Math.min(1,Math.max(0,(R.el-a)/R.steps[i].sec));a+=R.steps[i].sec;b.firstChild.style.width=(p*100)+"%";});
   $("off").textContent=R.off&&!R.free?`תיקון ידני: ${R.off>0?"+":""}${R.off}W על כל היעדים`:"";
 }
-function live(w,c){if(w!=null){$("pow").textContent=w;if(R.run){R.sumW+=w;R.nW++;$("avg").textContent=Math.round(R.sumW/R.nW);}}if(c!=null)$("cad").textContent=c;}
+function live(w,c){if(w!=null){CUR.w=w;CUR.wT=Date.now();$("pow").textContent=w;if(R.run){R.sumW+=w;R.nW++;$("avg").textContent=Math.round(R.sumW/R.nW);}}if(c!=null){$("cad").textContent=c;CUR.c=c;CUR.cT=Date.now();}}
 function beep(n){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;R.ac=R.ac||new C();const c=R.ac;if(c.state==="suspended")c.resume();
   for(let i=0;i<(n||1);i++){const o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.value=.25;o.connect(g);g.connect(c.destination);o.start(c.currentTime+i*.25);o.stop(c.currentTime+i*.25+.15);}}catch(e){}}
 async function hold(){try{if(navigator.wakeLock&&!R.wake){R.wake=await navigator.wakeLock.request("screen");R.wake.addEventListener("release",()=>{R.wake=null;});}}catch(e){}}
 function play(){
   if(!R.w)return;if(R.el>=R.total){R.el=0;R.sumW=0;R.nW=0;}
-  R.run=true;$("play").textContent="⏸ השהיה";beep(1);hold();apply(true);
+  R.run=true;$("play").textContent="⏸ השהיה";beep(1);hold();apply(true);recStart();
   let last=Date.now(),ls=at(R.el)?.i,warned=-1;
   clearInterval(R.tick);
   R.tick=setInterval(()=>{const now=Date.now();R.el+=(now-last)/1000;last=now;
@@ -371,13 +392,102 @@ function play(){
     else if(!R.free&&x.s.sec-x.into<=3&&warned!==x.i&&R.steps[x.i+1]){warned=x.i;beep(1);}
     apply();render();},500);
 }
-function pause(){clearInterval(R.tick);R.tick=null;R.run=false;$("play").textContent=R.el>0&&R.el<R.total?"▶ המשך":"▶ התחלה";apply(true);
+function pause(){clearInterval(R.tick);R.tick=null;R.run=false;recPause();$("play").textContent=R.el>0&&R.el<R.total?"▶ המשך":"▶ התחלה";apply(true);
   try{R.wake&&R.wake.release();}catch(e){}R.wake=null;}
 function stop(){if(R.run)pause();R.el=0;}
 function jump(dir){if(R.free)return;const x=at(Math.min(R.el,R.total-1));if(!x)return;
   R.el=dir>0?x.start+x.s.sec:(x.into>5||x.i===0?x.start:x.start-R.steps[x.i-1].sec);
   R.el=Math.max(0,Math.min(R.total-.5,R.el));apply(true);render();}
 function adjust(d){if(R.free){const s=R.steps[0];s.w=Math.max(40,Math.min(600,s.w+d));store.set("neoerg.freeW",s.w);}else R.off+=d;apply(true);render();}
+
+// ---------- recording: one sample per second of riding, saved on the device ----------
+const CUR={w:null,wT:0,hr:null,hrT:0,c:null,cT:0};   // latest sensor values + when they arrived
+const fresh=(v,t)=>v!=null&&Date.now()-t<5000?v:null;
+let REC=null,recTick=null,lastSave=0;
+let HIST=store.get("neoerg.hist",[]);
+function recStart(){
+  if(!REC)REC={id:"r"+Date.now(),name:R.free?"רכיבה חופשית":R.w.t,date:R.w.d||today(),start:Date.now(),ftp:FTP,s:[]};
+  clearInterval(recTick);recTick=setInterval(recSample,1000);$("recInfo").hidden=false;recInfo();
+}
+function recSample(){if(!REC||!R.run)return;
+  REC.s.push([Math.round(Date.now()/1000),fresh(CUR.w,CUR.wT),fresh(CUR.hr,CUR.hrT),fresh(CUR.c,CUR.cT)]);
+  recInfo();if(Date.now()-lastSave>10000)recSave();}
+function recInfo(){if(REC)$("recTxt").textContent="מקליט · "+fmt(REC.s.length)+" נשמרו במכשיר";}
+function recPause(){clearInterval(recTick);recTick=null;if(REC){recSave();$("recTxt").textContent="ההקלטה בהשהיה · "+fmt(REC.s.length);}}
+function recSave(){lastSave=Date.now();if(REC)store.set("neoerg.cur",REC);}
+// close the current recording: keep it in history (if at least a minute) and return its summary
+function recFinish(){
+  clearInterval(recTick);recTick=null;$("recInfo").hidden=true;
+  const r=REC;REC=null;try{localStorage.removeItem("neoerg.cur");}catch(e){}
+  if(!r||r.s.length<60)return null;
+  r.sum=summary(r);HIST=[r,...HIST.filter(x=>x.id!==r.id)].slice(0,15);
+  let ok=false;while(!ok&&HIST.length){try{localStorage.setItem("neoerg.hist",JSON.stringify(HIST));ok=true;}catch(e){HIST.pop();}}
+  renderHist();return r;
+}
+function summary(r){
+  const s=r.s,P=s.map(x=>x[1]).filter(v=>v!=null),H=s.map(x=>x[2]).filter(v=>v!=null),C=s.map(x=>x[3]).filter(v=>v>0);
+  const avg=a=>a.length?Math.round(a.reduce((p,v)=>p+v,0)/a.length):null,mx=a=>a.length?Math.max(...a):null;
+  const pw=s.map(x=>x[1]||0);let np=null,best5=null;
+  if(pw.length>=30){let q=0,n=0,sum=0;for(let i=0;i<pw.length;i++){sum+=pw[i];if(i>=30)sum-=pw[i-30];if(i>=29){q+=Math.pow(sum/30,4);n++;}}np=Math.round(Math.pow(q/n,.25));}
+  for(let i=4;i<pw.length;i++){const a=(pw[i]+pw[i-1]+pw[i-2]+pw[i-3]+pw[i-4])/5;if(best5==null||a>best5)best5=a;}
+  const t=s.length,ftp=r.ftp||FTP,IF=np&&ftp?np/ftp:null;
+  return {t,el:s.length?s[s.length-1][0]-s[0][0]+1:0,avgW:avg(P),maxW:mx(P),best5:best5==null?null:Math.round(best5),np,
+    avgHr:avg(H),maxHr:mx(H),avgC:avg(C),kj:Math.round(pw.reduce((p,v)=>p+v,0)/1000),
+    IF:IF?Math.round(IF*100)/100:null,tss:IF?Math.round(t*np*IF/(ftp*3600)*100):null};
+}
+function showSum(r){if(!r)return;const m=r.sum,box=$("sumStats");box.textContent="";
+  [["זמן",fmt(m.t)],["ממוצע W",m.avgW],["NP",m.np],["שיא 5 ש׳",m.best5],["מקס׳ W",m.maxW],["TSS",m.tss],
+   ["דופק ממוצע",m.avgHr],["דופק מקס׳",m.maxHr],["סל״ד",m.avgC]].forEach(([k,v])=>{const d=document.createElement("div"),b=document.createElement("b"),s=document.createElement("span");b.textContent=v==null?"–":v;s.textContent=k;d.append(b,s);box.append(d);});
+  $("sumTtl").textContent="סיכום · "+r.name;$("sumBox").hidden=false;$("sumFit").onclick=()=>saveFit(r);window.scrollTo(0,0);}
+function renderHist(){const box=$("hist");box.textContent="";$("histBox").hidden=!HIST.length;
+  HIST.forEach(r=>{const row=document.createElement("div");row.className="hrow";const d=document.createElement("div"),b=document.createElement("b"),sm=document.createElement("small");
+    const dt=new Date(r.start);b.textContent=dt.getDate()+"."+(dt.getMonth()+1)+" "+dt.toTimeString().slice(0,5)+" · "+r.name;
+    const m=r.sum||{};sm.textContent=fmt(m.t||0)+(m.avgW?" · "+m.avgW+"W ממוצע":"")+(m.np?" · NP "+m.np:"")+(m.maxHr?" · דופק עד "+m.maxHr:"");d.append(b,sm);
+    const f=document.createElement("button");f.textContent="FIT";f.onclick=()=>saveFit(r);
+    const v=document.createElement("button");v.textContent="סיכום";v.className="ghost";v.onclick=()=>showSum(r);
+    const x=document.createElement("button");x.textContent="מחיקה";x.className="ghost";x.onclick=()=>{if(!x.dataset.arm){x.dataset.arm=1;x.textContent="בטוח?";setTimeout(()=>{delete x.dataset.arm;x.textContent="מחיקה";},3000);return;}
+      HIST=HIST.filter(y=>y.id!==r.id);store.set("neoerg.hist",HIST);renderHist();};
+    row.append(d,v,f,x);box.append(row);});}
+
+// ---------- FIT file (activity, indoor cycling) ----------
+const FIT_EPOCH=631065600;
+function crc16(bytes,crc=0){const T=[0,0xCC01,0xD801,0x1400,0xF001,0x3C00,0x2800,0xE401,0xA001,0x6C00,0x7800,0xB401,0x5000,0x9C01,0x8801,0x4400];
+  for(const b of bytes){let t=T[crc&15];crc=(crc>>4)&0x0FFF;crc=crc^t^T[b&15];t=T[crc&15];crc=(crc>>4)&0x0FFF;crc=crc^t^T[(b>>4)&15];}return crc;}
+function buildFit(r){
+  const out=[],put=(v,n)=>{for(let i=0;i<n;i++)out.push((v/Math.pow(256,i))&255);};
+  const SZ={0:1,2:1,0x84:2,0x86:4,0x8C:4},BAD={0:255,2:255,0x84:0xFFFF,0x86:0xFFFFFFFF,0x8C:0};
+  const defs={};let nextLocal=0;
+  const msg=(gnum,fields)=>{const key=gnum+":"+fields.map(f=>f[0]).join(",");let L=defs[key];
+    if(L==null){L=defs[key]=nextLocal++;out.push(0x40|L,0,0);put(gnum,2);out.push(fields.length);fields.forEach(([num,type])=>out.push(num,SZ[type],type));}
+    out.push(L);fields.forEach(([,type,v])=>put(v==null||isNaN(v)?BAD[type]:Math.round(v),SZ[type]));};
+  const s=r.s,m=r.sum||summary(r),ts=t=>t-FIT_EPOCH,t0=ts(s[0][0]),t1=ts(s[s.length-1][0]);
+  const U8=2,U16=0x84,U32=0x86,EN=0;
+  msg(0,[[0,EN,4],[1,U16,255],[2,U16,1],[3,0x8C,(r.start/1000)>>>0||1],[4,U32,t0]]);
+  msg(21,[[253,U32,t0],[0,EN,0],[1,EN,0]]);
+  let prev=null;
+  s.forEach(x=>{const t=ts(x[0]);if(prev!=null&&t-prev>2)msg(21,[[253,U32,prev],[0,EN,0],[1,EN,4]]),msg(21,[[253,U32,t],[0,EN,0],[1,EN,0]]);prev=t;
+    msg(20,[[253,U32,t],[3,U8,x[2]],[4,U8,x[3]],[7,U16,x[1]]]);});
+  msg(21,[[253,U32,t1],[0,EN,0],[1,EN,4]]);
+  const el=(t1-t0+1)*1000,tm=m.t*1000;
+  msg(19,[[253,U32,t1],[254,U16,0],[0,EN,9],[1,EN,1],[2,U32,t0],[7,U32,el],[8,U32,tm],[15,U8,m.avgHr],[16,U8,m.maxHr],[17,U8,m.avgC],[19,U16,m.avgW],[20,U16,m.maxW],[25,EN,2],[39,EN,6]]);
+  msg(18,[[253,U32,t1],[254,U16,0],[0,EN,8],[1,EN,1],[2,U32,t0],[5,EN,2],[6,EN,6],[7,U32,el],[8,U32,tm],[11,U16,m.kj],[16,U8,m.avgHr],[17,U8,m.maxHr],[18,U8,m.avgC],
+    [20,U16,m.avgW],[21,U16,m.maxW],[25,U16,0],[26,U16,1],[34,U16,m.np],[35,U16,m.tss==null?null:m.tss*10],[36,U16,m.IF==null?null:m.IF*1000],[45,U16,r.ftp]]);
+  const off=-new Date(r.start).getTimezoneOffset()*60;
+  msg(34,[[253,U32,t1],[0,U32,tm],[1,U16,1],[2,EN,0],[3,EN,26],[4,EN,1],[5,U32,t1+off]]);
+  const h=[14,0x20];const hp=(v,n)=>{for(let i=0;i<n;i++)h.push((v/Math.pow(256,i))&255);};
+  hp(2132,2);hp(out.length,4);h.push(46,70,73,84);hp(crc16(h),2);
+  const all=h.concat(out),c=crc16(all);all.push(c&255,c>>8);return new Uint8Array(all);
+}
+async function saveFit(r){
+  const dt=new Date(r.start),p=n=>String(n).padStart(2,"0");
+  const name="ride-"+dt.getFullYear()+p(dt.getMonth()+1)+p(dt.getDate())+"-"+p(dt.getHours())+p(dt.getMinutes())+".fit";
+  const blob=new Blob([buildFit(r)],{type:"application/octet-stream"});
+  try{const f=new File([blob],name,{type:"application/octet-stream"});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return;}}catch(e){if(e&&e.name==="AbortError")return;log("share failed:",errS(e));}
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),20000);
+}
+// a ride left open (app closed, page reloaded, battery) is kept, not lost
+(function recover(){const c=store.get("neoerg.cur",null);if(c&&c.s&&c.s.length){REC=c;const r=recFinish();if(r){showSum(r);$("sumTtl").textContent="שוחזר אימון שלא נסגר · "+r.name;}}})();
 
 // ---------- wiring ----------
 $("connect").onclick=()=>{if(BT.cp)disconnect();else if(BT.dev&&!BT.wantOff&&navigator.bluetooth){BT.wantOff=false;connectDev().then(ok=>{if(!ok)pick(false);});}else pick(false);};
@@ -398,12 +508,14 @@ $("play").onclick=()=>R.run?pause():play();
 $("prev").onclick=()=>jump(-1);$("nextB").onclick=()=>jump(1);
 document.querySelectorAll(".adj button").forEach(b=>b.onclick=()=>adjust(+b.dataset.d));
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&R.run)hold();});
-window.addEventListener("beforeunload",e=>{if(R.run){e.preventDefault();e.returnValue="";}});
+window.addEventListener("beforeunload",e=>{recSave();if(R.run){e.preventDefault();e.returnValue="";}});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")recSave();});
 function fromHash(){const h=location.hash;if(h.includes("w=")){const ok=importText(h,true);try{history.replaceState(null,"",location.pathname+location.search);}catch(e){}if(ok)$("loadMsg").textContent="נטענו "+RIDES.length+" אימונים מהקישור.";}}
 window.addEventListener("hashchange",fromHash);
 log("page loaded · bluetooth:",!!navigator.bluetooth,"· wakeLock:",!!navigator.wakeLock);
 if(!navigator.bluetooth){$("noBt").hidden=false;}
-fromHash();renderList();
+fromHash();renderList();renderHist();
+$("sumClose").onclick=()=>{$("sumBox").hidden=true;};
 </script>
 </body>
 </html>
