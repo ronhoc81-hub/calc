@@ -499,8 +499,12 @@ function recStart(){
 function recSample(){if(!REC||!R.run)return;
   const t=Math.floor(Date.now()/1000);if(recLast!=null&&t<=recLast)return;
   const v=[fresh(CUR.w,CUR.wT),fresh(CUR.hr,CUR.hrT),fresh(CUR.c,CUR.cT)];
-  if(recLast!=null&&t-recLast<=WAKE_GAP/1000)for(let x=recLast+1;x<t;x++)REC.s.push([x,...v]);
-  REC.s.push([t,...v]);recLast=t;
+  // the ride kept running while the page was in the background (screen off / another app): the trainer held the last
+  // target, so the missing seconds are filled with the last power and cadence (heart rate unknown), up to 6 hours
+  if(recLast!=null&&t-recLast>1){const g=t-recLast,f=g<=WAKE_GAP/1000?v:[REC.lv?REC.lv[0]:null,null,REC.lv?REC.lv[2]:null];
+    if(g>WAKE_GAP/1000)log("background gap",g+"s filled in recording");
+    for(let x=recLast+1;x<t&&x-recLast<=21600;x++)REC.s.push([x,...f]);}
+  REC.s.push([t,...v]);recLast=t;if(v[0]!=null)REC.lv=v;
   recInfo();if(Date.now()-lastSave>10000)recSave();}
 // riding time of a recording from its timestamps (gaps of up to 5 s count, longer gaps are pauses)
 function recT(s){let t=0;for(let i=0;i<s.length;i++){const g=i?s[i][0]-s[i-1][0]:1;t+=g>=1&&g<=WAKE_GAP/1000?g:1;}return t;}
